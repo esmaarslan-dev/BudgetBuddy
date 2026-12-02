@@ -6,7 +6,7 @@ namespace BudgetBuddy;
 
     class Program 
 {
-    static TransactionManager manager = new TransactionManager();
+    static TransactionManager manager = new TransactionManager(new FileStorage("transactions.json"));
 
     static void Main(string[] args)
     {

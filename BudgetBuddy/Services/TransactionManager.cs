@@ -10,8 +10,24 @@ namespace BudgetBuddy.Services
 {
     public class TransactionManager
     {
-        private List<Transaction> _transactions = new List<Transaction>();
-        private int _nextId = 1;
+        private List<Transaction> _transactions;
+        private int _nextId;
+        private readonly FileStorage _storage;
+
+        public TransactionManager(FileStorage storage)
+        {
+            _storage = storage;
+            _transactions = _storage.Load();
+
+            _nextId = 1;
+            foreach (Transaction t in _transactions)
+            {
+                if (t.Id >= _nextId)
+                {
+                    _nextId = t.Id + 1;
+                }
+            }
+        }
         
 
         // Yeni kayıt ekler
@@ -27,6 +43,7 @@ namespace BudgetBuddy.Services
 
             _transactions.Add(t);
             _nextId++;
+            _storage.Save(_transactions);
         }
 
         // Tüm kayıtları döndürür
@@ -43,6 +60,7 @@ namespace BudgetBuddy.Services
                 if (_transactions[i].Id == id)
                 {
                     _transactions.RemoveAt(i);
+                    _storage.Save(_transactions);                    
                     return true;
                 }
             }
