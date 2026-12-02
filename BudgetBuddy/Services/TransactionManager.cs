@@ -28,7 +28,7 @@ namespace BudgetBuddy.Services
                 }
             }
         }
-        
+
 
         // Yeni kayıt ekler
         public void Add(string description, decimal amount, string category, TransactionType type)
@@ -60,12 +60,12 @@ namespace BudgetBuddy.Services
                 if (_transactions[i].Id == id)
                 {
                     _transactions.RemoveAt(i);
-                    _storage.Save(_transactions);                    
+                    _storage.Save(_transactions);
                     return true;
                 }
             }
             return false;
-        
+
 
         }
 
@@ -82,13 +82,58 @@ namespace BudgetBuddy.Services
             }
             return total;
         }
-        
+
 
         // Bakiye = Gelir - Gider
         public decimal GetBalance()
         {
             return GetTotal(TransactionType.Income) - GetTotal(TransactionType.Expense);
         }
-        
+
+
+
+        // Kategoriye göre filtreler.
+        public List<Transaction> FilterByCategory(string category)
+        {
+            List<Transaction> result = new List<Transaction>();
+            foreach (Transaction t in _transactions)
+            {
+                if (t.Category.Equals(category, StringComparison.OrdinalIgnoreCase))
+                {
+                    result.Add(t);
+                }
+            }
+            return result;
+        }
+
+        // Türe Göre (gelir/gider) filtreler.
+        public List<Transaction> FilterByType(TransactionType type)
+        {
+            List<Transaction> result = new List<Transaction>();
+            foreach (Transaction t in _transactions)
+            {
+                if (t.Type == type)
+                {
+                    result.Add(t);
+                }
+                
+            }
+            return result;
+        }
+
+        // Açıklamada kelime arar.
+        public List<Transaction> SearchByDescription(string keyword)
+        {
+            List<Transaction> result = new List<Transaction>();
+            foreach (Transaction t in _transactions)
+            {
+                if (t.Description.Contains(keyword, StringComparison.OrdinalIgnoreCase))
+                {
+                    result.Add(t);
+                }
+            }
+            return result;
+        }
     }
-}
+    }
+

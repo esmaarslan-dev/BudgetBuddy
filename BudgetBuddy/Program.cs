@@ -32,6 +32,15 @@ namespace BudgetBuddy;
                 case "4":
                     ShowSummary();
                     break;
+                case "5":
+                    FilterByCategory();
+                    break;
+                case "6":
+                    FilterByType();
+                    break;
+                case "7":
+                    SearchTransctions();
+                    break;
                 case "0":
                     running = false;
                     Console.WriteLine("Görüşmek üzere!");
@@ -49,6 +58,9 @@ namespace BudgetBuddy;
             Console.WriteLine("2 - Kayıtları listele");
             Console.WriteLine("3 - Kayıt sil");
             Console.WriteLine("4 - Özet / Bakiye");
+            Console.WriteLine("5 - Kategoriye göre listele");
+            Console.WriteLine("6 - Türe göre listele (Gelir/Gider)");
+            Console.WriteLine("7 - Açıklamada ara");
             Console.WriteLine("0 - Çıkış");
             Console.WriteLine("Seçiminiz: ");
         }
@@ -91,11 +103,15 @@ namespace BudgetBuddy;
         }
         static void ListTransactions()
         {
-            List<Transaction> list = manager.GetAll();
+            PrintTransactions(manager.GetAll());
+        }
 
+        // Verilen listeyi tablo halinde yazdırır.
+        static void PrintTransactions(List<Transaction> list)
+        {
             if (list.Count == 0)
             {
-                Console.WriteLine("Henüz kayıt yok.");
+                Console.WriteLine("Gösterilecek kayıt bulunamadı.");
                 return;
             }
 
@@ -133,6 +149,39 @@ namespace BudgetBuddy;
             Console.WriteLine($"Toplam Gelir : {manager.GetTotal(TransactionType.Income):N2} ₺");
             Console.WriteLine($"Toplam Gider : {manager.GetTotal(TransactionType.Expense):N2} ₺");
             Console.WriteLine($"Bakiye       : {manager.GetBalance(): N2} ₺");
+        }
+        static void FilterByCategory()
+        {
+            Console.Write("Kategori: ");
+            string category = Console.ReadLine() ?? "";
+            PrintTransactions(manager.FilterByCategory(category));
+        }
+
+        static void FilterByType()
+        {
+            Console.Write("Tür (1: Gelir, 2: Gider): ");
+            string input = Console.ReadLine() ?? "";
+
+            if (input == "1")
+                PrintTransactions(manager.FilterByType(TransactionType.Income));
+            else if (input == "2")
+                PrintTransactions(manager.FilterByType(TransactionType.Expense));
+            else
+                Console.WriteLine("Geçersiz tür.");
+        }
+
+        static void SearchTransctions()
+        {
+            Console.Write("Aranacak kelime: ");
+            string keyword = Console.ReadLine() ?? "";
+
+            if (keyword.Trim() == "")
+            {
+                Console.WriteLine("Boş kelime aranamaz.");
+                return;
+            }
+
+            PrintTransactions(manager.SearchByDescription(keyword));
         }
     }
 }
