@@ -41,6 +41,9 @@ namespace BudgetBuddy;
                 case "7":
                     SearchTransctions();
                     break;
+                case "8":
+                    ShowCategoryReport();
+                    break;
                 case "0":
                     running = false;
                     Console.WriteLine("Görüşmek üzere!");
@@ -61,6 +64,7 @@ namespace BudgetBuddy;
             Console.WriteLine("5 - Kategoriye göre listele");
             Console.WriteLine("6 - Türe göre listele (Gelir/Gider)");
             Console.WriteLine("7 - Açıklamada ara");
+            Console.WriteLine("8 - Kategori raporu");
             Console.WriteLine("0 - Çıkış");
             Console.WriteLine("Seçiminiz: ");
         }
@@ -183,5 +187,46 @@ namespace BudgetBuddy;
 
             PrintTransactions(manager.SearchByDescription(keyword));
         }
+    }
+
+    static void ShowCategoryReport()
+    {
+        Console.Write("Rapor türü (1: Gelir, 2: Gider): ");
+        string input = Console.ReadLine() ?? "";
+
+        TransactionType type;
+        if (input == "1")
+            type = TransactionType.Income;
+        else if (input == "2")
+            type = TransactionType.Expense;
+        else
+        {
+            Console.WriteLine("Geçersiz tür.");
+            return;
+        }
+
+        Dictionary<string, decimal> totals = manager.GetCategoryTotals(type);
+
+        if (totals.Count == 0)
+        {
+            Console.WriteLine("Bu türde kayıt yok.");
+            return;
+        }
+
+        decimal grandTotal = manager.GetTotal(type);
+
+        Console.WriteLine();
+        Console.WriteLine("Kategori    |      Toplam | Oran");
+        Console.WriteLine("------------------------------------------------");
+
+        foreach (KeyValuePair<string, decimal> item in totals.OrderByDescending(x => x.Value))
+        {
+            decimal percent = item.Value / grandTotal * 100;
+            string bar = new string('#', (int)(percent / 5));
+            Console.WriteLine($"{item.Key,-12} | {item.Value,10:N2} ₺ | %{percent,5:N1} {bar}");
+        }
+
+        Console.WriteLine("-------------------------------------------------");
+        Console.WriteLine($"{"TOPLAM",-12} | {grandTotal,10:N2} ₺");
     }
 }

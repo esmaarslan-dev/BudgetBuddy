@@ -116,7 +116,7 @@ namespace BudgetBuddy.Services
                 {
                     result.Add(t);
                 }
-                
+
             }
             return result;
         }
@@ -134,6 +134,44 @@ namespace BudgetBuddy.Services
             }
             return result;
         }
-    }
-    }
 
+
+        // Kategorilere göre toplam tutarları hesaplar.
+        public Dictionary<string, decimal> GetCategoryTotals(TransactionType type)
+        {
+            Dictionary<string, decimal> totals = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (Transaction t in _transactions)
+            {
+                if (t.Type != type)
+                {
+                    continue;  // Bu kaydı atla, sıradakine geç.
+                }
+
+
+                string key = string.IsNullOrWhiteSpace(t.Category) ? "Kategorisiz" : t.Category.Trim();
+
+
+                if (totals.ContainsKey(key))
+                {
+                    totals[key] += t.Amount;    // Kategori varsa üstüne ekle.
+                }
+                else
+                {
+                    totals[key] = t.Amount;     // Yoksa yeni kategori aç.
+                }
+
+            }
+            return totals;
+
+        }
+    }
+}
+    
+
+        
+
+
+
+
+    
