@@ -1,0 +1,138 @@
+﻿using System.Text;
+using BudgetBuddy.Models;
+using BudgetBuddy.Services;
+
+namespace BudgetBuddy;
+
+    class Program 
+{
+    static TransactionManager manager = new TransactionManager();
+
+    static void Main(string[] args)
+    {
+        Console.OutputEncoding = Encoding.UTF8; // Türkçe karakterler ve ₺ için
+        bool running = true;
+
+        while (running)
+        {
+            ShowMenu();
+            string choice = Console.ReadLine() ?? "";
+
+            switch (choice)
+            {
+                case "1":
+                    AddTransaction();
+                    break;
+                case "2":
+                    ListTransactions();
+                    break;
+                case "3":
+                    DeleteTransaction();
+                    break;
+                case "4":
+                    ShowSummary();
+                    break;
+                case "0":
+                    running = false;
+                    Console.WriteLine("Görüşmek üzere!");
+                    break;
+                default:
+                    Console.WriteLine("Geçersiz seçim, tekrar deneyiniz. ");
+                    break;
+            }
+        }
+        static void ShowMenu()
+        {
+            Console.WriteLine();
+            Console.WriteLine("=== $ BudgetBuddy ===");
+            Console.WriteLine("1 - Kayıt ekle");
+            Console.WriteLine("2 - Kayıtları listele");
+            Console.WriteLine("3 - Kayıt sil");
+            Console.WriteLine("4 - Özet / Bakiye");
+            Console.WriteLine("0 - Çıkış");
+            Console.WriteLine("Seçiminiz: ");
+        }
+
+        static void AddTransaction()
+        {
+            Console.Write("Tür (1: Gelir, 2: Gider): ");
+            string typeInput = Console.ReadLine() ?? "";
+            TransactionType type;
+
+            if (typeInput == "1")
+                type = TransactionType.Income;
+            else if (typeInput == "2")
+                type = TransactionType.Expense;
+            else
+            {
+                Console.WriteLine("Geçersiz tür.");
+                return;
+            }
+
+            Console.Write("Açıklama: ");
+            string description = Console.ReadLine() ?? "";
+
+
+            Console.Write("Kategori (Market, Fatura, Maaş...): ");
+            string category = Console.ReadLine() ?? "";
+
+
+            Console.Write("Tutar: ");
+            string amountInput = Console.ReadLine() ?? "";
+
+            if (!decimal.TryParse(amountInput, out decimal amount) || amount <= 0)
+            {
+                Console.WriteLine("Geçersiz tutar! Pozitif bir sayı girin.");
+                return;
+            }
+
+            manager.Add(description, amount, category, type);
+            Console.WriteLine("Kayıt eklendi.");
+        }
+        static void ListTransactions()
+        {
+            List<Transaction> list = manager.GetAll();
+
+            if (list.Count == 0)
+            {
+                Console.WriteLine("Henüz kayıt yok.");
+                return;
+            }
+
+            Console.WriteLine();
+            Console.WriteLine("Id | Tarih      | Tür    | Kategori   | Tutar    | Açıklama");
+            Console.WriteLine("-------------------------------------------------------------");
+
+            foreach (Transaction t in list)
+            {
+                string typeText = t.Type == TransactionType.Income ? "Gelir" : "Gider";
+                Console.WriteLine($"{t.Id,-2} | {t.Date:dd.MM.yyyy} | {typeText,-6} | {t.Category,-10} | {t.Amount,9:N2} | {t.Description}");
+            }
+        }
+
+        static void DeleteTransaction()
+        {
+            Console.Write("Silinecek kaydın Id'si: ");
+            string input = Console.ReadLine() ?? "";
+
+            if (!int.TryParse(input, out int id))
+            {
+                Console.WriteLine("Geçersiz Id.");
+                return;
+            }
+
+            if (manager.Delete(id))
+                Console.WriteLine("Kayıt silindi.");
+            else
+                Console.WriteLine("Bu Id'ye sahip kayıt Bulunamadı.");
+        }
+
+        static void ShowSummary()
+        {
+            Console.WriteLine();
+            Console.WriteLine($"Toplam Gelir : {manager.GetTotal(TransactionType.Income):N2} ₺");
+            Console.WriteLine($"Toplam Gider : {manager.GetTotal(TransactionType.Expense):N2} ₺");
+            Console.WriteLine($"Bakiye       : {manager.GetBalance(): N2} ₺");
+        }
+    }
+}
