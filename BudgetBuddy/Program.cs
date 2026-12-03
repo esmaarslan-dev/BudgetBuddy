@@ -4,9 +4,11 @@ using BudgetBuddy.Services;
 
 namespace BudgetBuddy;
 
-    class Program 
+class Program
 {
     static TransactionManager manager = new TransactionManager(new FileStorage("transactions.json"));
+
+    static BudgetManager budget = new BudgetManager(Path.Combine(AppContext.BaseDirectory, "limits.json"));
 
     static void Main(string[] args)
     {
@@ -39,10 +41,16 @@ namespace BudgetBuddy;
                     FilterByType();
                     break;
                 case "7":
-                    SearchTransctions();
+                    SearchTransactions();
                     break;
                 case "8":
                     ShowCategoryReport();
+                    break;
+                case "9":
+                    SetBudgetLimit();
+                    break;
+                case "10":
+                    ShowBudgetStatus();
                     break;
                 case "0":
                     running = false;
@@ -65,6 +73,8 @@ namespace BudgetBuddy;
             Console.WriteLine("6 - Türe göre listele (Gelir/Gider)");
             Console.WriteLine("7 - Açıklamada ara");
             Console.WriteLine("8 - Kategori raporu");
+            Console.WriteLine("9 - Kategori limiti belirle");
+            Console.WriteLine("10 - Bütçe durumu");
             Console.WriteLine("0 - Çıkış");
             Console.WriteLine("Seçiminiz: ");
         }
@@ -174,7 +184,7 @@ namespace BudgetBuddy;
                 Console.WriteLine("Geçersiz tür.");
         }
 
-        static void SearchTransctions()
+        static void SearchTransactions()
         {
             Console.Write("Aranacak kelime: ");
             string keyword = Console.ReadLine() ?? "";
@@ -187,46 +197,112 @@ namespace BudgetBuddy;
 
             PrintTransactions(manager.SearchByDescription(keyword));
         }
+
+
+        static void ShowCategoryReport()
+        {
+            Console.Write("Rapor türü (1: Gelir, 2: Gider): ");
+            string input = Console.ReadLine() ?? "";
+
+            TransactionType type;
+            if (input == "1")
+                type = TransactionType.Income;
+            else if (input == "2")
+                type = TransactionType.Expense;
+            else
+            {
+                Console.WriteLine("Geçersiz tür.");
+                return;
+            }
+
+            Dictionary<string, decimal> totals = manager.GetCategoryTotals(type);
+
+            if (totals.Count == 0)
+            {
+                Console.WriteLine("Bu türde kayıt yok.");
+                return;
+            }
+
+            decimal grandTotal = manager.GetTotal(type);
+
+            Console.WriteLine();
+            Console.WriteLine("Kategori    |      Toplam | Oran");
+            Console.WriteLine("------------------------------------------------");
+
+            foreach (KeyValuePair<string, decimal> item in totals.OrderByDescending(x => x.Value))
+            {
+                decimal percent = item.Value / grandTotal * 100;
+                string bar = new string('#', (int)(percent / 5));
+                Console.WriteLine($"{item.Key,-12} | {item.Value,10:N2} ₺ | %{percent,5:N1} {bar}");
+            }
+
+            Console.WriteLine("-------------------------------------------------");
+            Console.WriteLine($"{"TOPLAM",-12} | {grandTotal,10:N2} ₺");
+        }
+
+            static void SetBudgetLimit()
+            {
+                Console.Write("Kategori: ");
+                string category = Console.ReadLine() ?? "";
+
+                if (string.IsNullOrWhiteSpace(category))
+                {
+                    Console.WriteLine("Kategori boş olamaz.");
+                    return;
+                }
+
+                Console.Write("Aylık limit: ");
+                string input = Console.ReadLine() ?? "";
+
+                if (!decimal.TryParse(input, out decimal limit) || limit <= 0)
+                {
+                    Console.WriteLine("Geçersiz limit! Pozitif bir sayı giriniz.");
+                    return;
+                }
+
+                budget.SetLimit(category, limit);
+                Console.WriteLine($"✅{category} için limit {limit:N2} ₺ olarak ayarlandı.");
+            }
+
+            static void ShowBudgetStatus()
+            {
+                Dictionary<string, decimal> limits = budget.GetAllLimits();
+
+                if (limits.Count == 0)
+                {
+                    Console.WriteLine("Henüz limit belirlenemedi. Önce 9 numaralı seçeneği kullanın.");
+                    return;
+                }
+
+                Console.WriteLine();
+                Console.WriteLine("=== Bütçe Durumu ===");
+
+                foreach (KeyValuePair<string, decimal> item in limits)
+                {
+                    decimal spent = manager.GetExpenseForCategory(item.Key);
+                    decimal percent = spent / item.Value * 100;
+
+                    if (percent >= 100)
+                    {
+                        Console.WriteLine($"🚨 {item.Key} limiti aşıldı! ({spent:N2} / {item.Value:N2} ₺)");
+                    }
+                    else if (percent >= 80)
+                    {
+                        Console.WriteLine($"⚠️ {item.Key} bütçenin %{percent:N0}'ine ulaştı. ({spent:N2} / {item.Value:N2} ₺)");
+                    }
+                    else
+                    {
+                        Console.WriteLine($"✅ {item.Key}: %{percent:N0} ({spent:N2} / {item.Value:N2} ₺)");
+                    }
+                }
+            }
+        }
     }
+    
 
-    static void ShowCategoryReport()
-    {
-        Console.Write("Rapor türü (1: Gelir, 2: Gider): ");
-        string input = Console.ReadLine() ?? "";
+    
 
-        TransactionType type;
-        if (input == "1")
-            type = TransactionType.Income;
-        else if (input == "2")
-            type = TransactionType.Expense;
-        else
-        {
-            Console.WriteLine("Geçersiz tür.");
-            return;
-        }
+    
 
-        Dictionary<string, decimal> totals = manager.GetCategoryTotals(type);
+    
 
-        if (totals.Count == 0)
-        {
-            Console.WriteLine("Bu türde kayıt yok.");
-            return;
-        }
-
-        decimal grandTotal = manager.GetTotal(type);
-
-        Console.WriteLine();
-        Console.WriteLine("Kategori    |      Toplam | Oran");
-        Console.WriteLine("------------------------------------------------");
-
-        foreach (KeyValuePair<string, decimal> item in totals.OrderByDescending(x => x.Value))
-        {
-            decimal percent = item.Value / grandTotal * 100;
-            string bar = new string('#', (int)(percent / 5));
-            Console.WriteLine($"{item.Key,-12} | {item.Value,10:N2} ₺ | %{percent,5:N1} {bar}");
-        }
-
-        Console.WriteLine("-------------------------------------------------");
-        Console.WriteLine($"{"TOPLAM",-12} | {grandTotal,10:N2} ₺");
-    }
-}

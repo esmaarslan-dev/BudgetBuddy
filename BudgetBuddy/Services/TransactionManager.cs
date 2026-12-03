@@ -165,7 +165,19 @@ namespace BudgetBuddy.Services
             return totals;
 
         }
-    }
+
+        public decimal GetExpenseForCategory(string category)
+        {
+            Dictionary<string, decimal> totals = GetCategoryTotals(TransactionType.Expense);
+
+            if (totals.TryGetValue(category.Trim(), out decimal amount))
+            {
+                return amount;
+            }
+
+            return 0;
+        }
+    }      
 }
     
 
