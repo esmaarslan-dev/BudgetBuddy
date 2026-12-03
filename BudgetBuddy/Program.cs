@@ -10,6 +10,8 @@ class Program
 
     static BudgetManager budget = new BudgetManager(Path.Combine(AppContext.BaseDirectory, "limits.json"));
 
+    static CsvExporter exporter = new CsvExporter();
+
     static void Main(string[] args)
     {
         Console.OutputEncoding = Encoding.UTF8; // Türkçe karakterler ve ₺ için
@@ -52,6 +54,9 @@ class Program
                 case "10":
                     ShowBudgetStatus();
                     break;
+                case "11":
+                    ExportToCsv();
+                    break;
                 case "0":
                     running = false;
                     Console.WriteLine("Görüşmek üzere!");
@@ -75,6 +80,7 @@ class Program
             Console.WriteLine("8 - Kategori raporu");
             Console.WriteLine("9 - Kategori limiti belirle");
             Console.WriteLine("10 - Bütçe durumu");
+            Console.WriteLine("11 - CSV'ye aktar");
             Console.WriteLine("0 - Çıkış");
             Console.WriteLine("Seçiminiz: ");
         }
@@ -240,64 +246,98 @@ class Program
             Console.WriteLine($"{"TOPLAM",-12} | {grandTotal,10:N2} ₺");
         }
 
-            static void SetBudgetLimit()
+        static void SetBudgetLimit()
+        {
+            Console.Write("Kategori: ");
+            string category = Console.ReadLine() ?? "";
+
+            if (string.IsNullOrWhiteSpace(category))
             {
-                Console.Write("Kategori: ");
-                string category = Console.ReadLine() ?? "";
-
-                if (string.IsNullOrWhiteSpace(category))
-                {
-                    Console.WriteLine("Kategori boş olamaz.");
-                    return;
-                }
-
-                Console.Write("Aylık limit: ");
-                string input = Console.ReadLine() ?? "";
-
-                if (!decimal.TryParse(input, out decimal limit) || limit <= 0)
-                {
-                    Console.WriteLine("Geçersiz limit! Pozitif bir sayı giriniz.");
-                    return;
-                }
-
-                budget.SetLimit(category, limit);
-                Console.WriteLine($"✅{category} için limit {limit:N2} ₺ olarak ayarlandı.");
+                Console.WriteLine("Kategori boş olamaz.");
+                return;
             }
 
-            static void ShowBudgetStatus()
+            Console.Write("Aylık limit: ");
+            string input = Console.ReadLine() ?? "";
+
+            if (!decimal.TryParse(input, out decimal limit) || limit <= 0)
             {
-                Dictionary<string, decimal> limits = budget.GetAllLimits();
+                Console.WriteLine("Geçersiz limit! Pozitif bir sayı giriniz.");
+                return;
+            }
 
-                if (limits.Count == 0)
+            budget.SetLimit(category, limit);
+            Console.WriteLine($"✅{category} için limit {limit:N2} ₺ olarak ayarlandı.");
+        }
+    }
+
+        static void ShowBudgetStatus()
+        {
+            Dictionary<string, decimal> limits = budget.GetAllLimits();
+
+            if (limits.Count == 0)
+            {
+                Console.WriteLine("Henüz limit belirlenemedi. Önce 9 numaralı seçeneği kullanın.");
+                return;
+            }
+
+            Console.WriteLine();
+            Console.WriteLine("=== Bütçe Durumu ===");
+
+            foreach (KeyValuePair<string, decimal> item in limits)
+            {
+                decimal spent = manager.GetExpenseForCategory(item.Key);
+                decimal percent = spent / item.Value * 100;
+
+                if (percent >= 100)
                 {
-                    Console.WriteLine("Henüz limit belirlenemedi. Önce 9 numaralı seçeneği kullanın.");
-                    return;
+                    Console.WriteLine($"🚨 {item.Key} limiti aşıldı! ({spent:N2} / {item.Value:N2} ₺)");
                 }
-
-                Console.WriteLine();
-                Console.WriteLine("=== Bütçe Durumu ===");
-
-                foreach (KeyValuePair<string, decimal> item in limits)
+                else if (percent >= 80)
                 {
-                    decimal spent = manager.GetExpenseForCategory(item.Key);
-                    decimal percent = spent / item.Value * 100;
-
-                    if (percent >= 100)
-                    {
-                        Console.WriteLine($"🚨 {item.Key} limiti aşıldı! ({spent:N2} / {item.Value:N2} ₺)");
-                    }
-                    else if (percent >= 80)
-                    {
-                        Console.WriteLine($"⚠️ {item.Key} bütçenin %{percent:N0}'ine ulaştı. ({spent:N2} / {item.Value:N2} ₺)");
-                    }
-                    else
-                    {
-                        Console.WriteLine($"✅ {item.Key}: %{percent:N0} ({spent:N2} / {item.Value:N2} ₺)");
-                    }
+                    Console.WriteLine($"⚠️ {item.Key} bütçenin %{percent:N0}'ine ulaştı. ({spent:N2} / {item.Value:N2} ₺)");
+                }
+                else
+                {
+                    Console.WriteLine($"✅ {item.Key}: %{percent:N0} ({spent:N2} / {item.Value:N2} ₺)");
                 }
             }
         }
-    }
+            static void ExportToCsv()
+            {
+                List<Transaction> list = manager.GetAll();
+
+                if (list.Count == 0)
+                {
+                    Console.WriteLine("Aktarılacak kayıt yok.");
+                    return;
+                }
+
+                string path = Path.Combine(AppContext.BaseDirectory, "transactions.csv");
+
+                if (exporter.Export(list, path))
+                {
+                    Console.WriteLine($"✅ {list.Count} kayıt aktarıldı.");
+                    Console.WriteLine($"📁 Dosya: {path}");
+                }
+            }
+        }
+    
+
+
+
+
+            
+        
+    
+
+
+            
+
+        
+            
+
+    
     
 
     
