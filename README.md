@@ -52,8 +52,8 @@ Logic is separated from the UI, so a GUI can be added without touching 'Services
 
 ## Installation
 '''bash
-git clone https://github.com/esmaarslan-dev/BudgetBuddy-CSharp.git
-cd BudgetBuddy-CSharp/BudgetBuddy
+git clone https://github.com/esmaarslan-dev/BudgetBuddy.git
+cd BudgetBuddy/BudgetBuddy
 dotnet run
 
 '''
