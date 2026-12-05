@@ -1,6 +1,6 @@
 # Bütçem (BudgetBuddy)
 
-A console-based perssonal finance tracker built with **C3 and .NET 10**.
+A console-based personal finance tracker built with **C# and .NET 10**.
 Track income and expenses, get category reports, set budget limits and export your data to Excel.
 
 
