@@ -69,7 +69,7 @@ class Program
         static void ShowMenu()
         {
             Console.WriteLine();
-            Console.WriteLine("=== $ BudgetBuddy ===");
+            Console.WriteLine("=== Bütçem ===");
             Console.WriteLine("1 - Kayıt ekle");
             Console.WriteLine("2 - Kayıtları listele");
             Console.WriteLine("3 - Kayıt sil");
